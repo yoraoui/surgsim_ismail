@@ -204,3 +204,4 @@ ou un maître "maison" (encodeurs + moteurs DC sur ESP32 avec **micro-ROS**). La
 6. **Perspectives** — jumeau numérique (rejouer des logs sur le robot réel), apprentissage par
    renforcement / par démonstration à partir de `demo_master` et des logs, migration vers
    Gazebo Harmonic + `ros2_control`.
+# surgsim_ismail
