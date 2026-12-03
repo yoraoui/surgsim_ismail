@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# À sourcer dans chaque terminal :   source ~/claude_ismail/surgsim_ws/env.sh
+# À sourcer dans chaque terminal :   source ~/projet_ismail/surgsim_ws/env.sh
 WS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source /opt/ros/humble/setup.bash
 source "$WS/../ismail/bin/activate"                       # venv python "ismail"

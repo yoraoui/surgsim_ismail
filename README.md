@@ -48,7 +48,7 @@ doctorant pour développer, sous ROS 2 et Gazebo, les briques étudiées dans la
 temps réel à 1 kHz, discrimination tissu sain / nodule au retour d'effort).
 
 ```
-claude_ismail/
+projet_ismail/
 ├── ismail/                  environnement Python (venv) — numpy, scipy, pandas, matplotlib…
 ├── requirements.txt         dépendances du venv
 ├── setup_venv.sh            (re)création du venv
@@ -70,7 +70,7 @@ Prérequis (déjà présents sur cette machine) : Ubuntu 22.04, ROS 2 Humble, Ga
 Aucune dépendance supplémentaire `apt` n'est nécessaire (pas de `gazebo_ros2_control`).
 
 ```bash
-cd ~/claude_ismail
+cd ~/projet_ismail
 ./setup_venv.sh                 # seulement si le venv "ismail" doit être recréé
 cd surgsim_ws
 ./build.sh                      # colcon build (C++ en Release)
@@ -89,7 +89,7 @@ colcon test --packages-select surgsim_teleop && colcon test-result --verbose   #
 ## 2. Lancement
 
 ```bash
-source ~/claude_ismail/surgsim_ws/env.sh
+source ~/projet_ismail/surgsim_ws/env.sh
 
 # Exercice avec la console maître virtuelle (souris/clavier) + Gazebo
 ros2 launch surgsim_bringup surgsim.launch.py trainee:=etudiant01
