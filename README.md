@@ -33,6 +33,17 @@ doctorant pour développer, sous ROS 2 et Gazebo, les briques étudiées dans la
 * **Geste expert scripté** pour tester la chaîne complète et produire des données de référence
   (perspectives : apprentissage par démonstration / par renforcement, jumeau numérique).
 
+### Aperçu
+
+![Fenêtre Gazebo pendant l'exercice](docs/images/01_fenetre_gazebo.png)
+
+| | |
+|---|---|
+| ![Vue d'ensemble](docs/images/02_vue_ensemble.png) | ![Pivot autour du RCM](docs/images/03_pivot_rcm.png) |
+| **Scène simulée** : bras esclave, trocart (RCM), table et fantôme de tissu | **Contrainte RCM** : l'instrument pivote toujours autour du trocart |
+
+![Séquence du geste expert](docs/images/06_sequence_geste.png)
+
 État : chaîne complète validée en simulation (5/5 cibles atteintes par le geste expert,
 temps réel à 1 kHz, discrimination tissu sain / nodule au retour d'effort).
 
@@ -94,6 +105,8 @@ ros2 launch surgsim_bringup surgsim.launch.py master:=none
 ros2 launch surgsim_description display.launch.py
 ```
 
+![Console maître virtuelle](docs/images/07_console_maitre.png)
+
 **Console maître virtuelle** : glisser à la souris dans le plan X/Y, molette ou curseur pour Z ;
 clavier : flèches (X/Y), PageUp/PageDown ou W/S (Z), **Espace maintenu = embrayage (clutch)**,
 O/C pince, A/D roulis, R/F poignet, Home recentre. La jauge affiche l'effort restitué ;
@@ -105,9 +118,15 @@ position publiée cède sous l'effort, la boucle bilatérale est donc réellemen
 (raideur ×10) est caché dans le tissu : le trouver uniquement au toucher
 (`world:=palpation_training_debug.world` le rend visible pour la correction).
 
+![Exercice de palpation](docs/images/05_palpation_nodule.png)
+
 Après une session : `python tools/analyze_session.py` (figure de la dernière session) ou
 `python tools/analyze_session.py --compare` (tableau de toutes les sessions,
 `~/.ros/surgsim_logs/comparaison.csv`).
+
+![Analyse d'une session](docs/images/08_analyse_session.png)
+*Analyse automatique d'une session (geste expert) : trajectoire de la pointe, effort de contact
+lors de chaque appui (sous le seuil traumatique de 2.5 N), profil de vitesse en cloche.*
 
 ## 3. Architecture
 
@@ -136,6 +155,8 @@ d'insertion q3, puis roulis q4, poignet q5 et deux mâchoires :
 * direction de l'instrument : `d = Rx(q1) Ry(q2) [0,0,-1] = [-sin q2, cos q2 sin q1, -cos q2 cos q1]`
 * poignet : `p = p_RCM + q3·d` ; MGI : `q3 = |p - p_RCM|`, `q2 = asin(-dx)`, `q1 = atan2(dy, -dz)`
 * la contrainte de RCM (l'axe passe toujours par le trocart) est vérifiée par les tests unitaires.
+
+![Chaîne cinématique](docs/images/04_chaine_cinematique.png)
 
 ### Topics
 
