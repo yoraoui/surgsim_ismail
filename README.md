@@ -206,23 +206,4 @@ ou un maître "maison" (encodeurs + moteurs DC sur ESP32 avec **micro-ROS**). La
 * Gravité désactivée sur le bras (compensation idéale) ; préhension non modélisée (les
   mâchoires n'ont qu'une géométrie visuelle).
 
-## 6. Pistes de développement pour l'étudiant (alignées sur les objectifs de la thèse)
-
-1. **Modélisation** — MGD/MGI complets avec le poignet (pointe et non centre du poignet),
-   jacobienne analytique, manipulabilité, compensation de gravité réelle (réactiver la gravité).
-2. **Retour haptique** — comparer les schémas position-position, position-force (actuel),
-   4 canaux ; étudier transparence vs stabilité (passivité, *time-domain passivity*) en
-   faisant varier `force_scale`, `hand_stiffness`, la raideur du tissu et un **retard réseau**
-   ajouté dans `teleop_node.py` ; ajouter des **guides virtuels** (zones interdites autour d'organes).
-3. **Tissus** — remplacer le contact ODE par un modèle viscoélastique (Kelvin-Voigt, Hunt-Crossley)
-   calculé dans un plugin, déformation visuelle, coupure ; générer d'autres fantômes avec
-   `scripts/generate_world.py --nodule X Y --kp-soft ... --kp-hard ...`.
-4. **Exercices** — préhension (collisions de mâchoires, *peg transfer*), suture, suivi de
-   trajectoire, caméra endoscopique (plugin caméra Gazebo sur un second bras).
-5. **Évaluation pédagogique** — protocole expérimental novices/experts, validité de construit
-   des métriques, score global (type GEARS/OSATS), courbes d'apprentissage sur plusieurs sessions
-   (`analyze_session.py --compare`).
-6. **Perspectives** — jumeau numérique (rejouer des logs sur le robot réel), apprentissage par
-   renforcement / par démonstration à partir de `demo_master` et des logs, migration vers
-   Gazebo Harmonic + `ros2_control`.
 # surgsim_ismail
