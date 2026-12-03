@@ -1,0 +1,13 @@
+# Paramètres partagés par les nœuds de téléopération / évaluation / démo.
+# Les cibles doivent correspondre aux disques verts du monde Gazebo
+# (surgsim_gazebo/scripts/generate_world.py, liste TARGETS, z = 0.80 = surface du tissu).
+/**:
+  ros__parameters:
+    use_sim_time: true
+    rcm_position: [0.0, 0.0, 0.95]
+    tip_length: 0.030
+    targets: [ 0.00,  0.00, 0.80,
+               0.03,  0.03, 0.80,
+              -0.03,  0.04, 0.80,
+              -0.04, -0.03, 0.80,
+               0.04, -0.04, 0.80]

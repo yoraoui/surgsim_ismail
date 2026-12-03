@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>surgsim_bringup</name>
+  <version>0.1.0</version>
+  <description>Fichiers de lancement du simulateur pédagogique de chirurgie robotique (SurgSim).</description>
+  <maintainer email="student@example.com">Ismail Idrissi</maintainer>
+  <author>Ismail Idrissi (doctorant)</author>
+  <author>Younès Raoui (co-encadrant)</author>
+  <author>Abdeljelil Heddat (directeur de thèse)</author>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>surgsim_description</exec_depend>
+  <exec_depend>surgsim_gazebo</exec_depend>
+  <exec_depend>surgsim_teleop</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

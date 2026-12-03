@@ -1,0 +1,35 @@
+# Réglages de la boucle maître-esclave (modifiables à chaud : ros2 param set ...)
+master_slave_teleop:
+  ros__parameters:
+    rate: 200.0
+    motion_scale: 0.5              # 1 cm au maître -> 5 mm à l'esclave
+    master_frame_yaw: 1.5708       # repère console tourné de 90° / monde
+    tremor_cutoff_hz: 6.0          # tremblement physiologique : 8-12 Hz
+    force_scale: 0.6
+    force_max: 3.0                 # [N]
+    force_deadband: 0.05           # [N]
+    force_filter_hz: 15.0
+    virtual_fixture_stiffness: 150.0
+    jaw_max_angle: 0.6
+    enable_haptics: true
+
+virtual_master:
+  ros__parameters:
+    workspace_radius: 0.10
+    publish_rate: 100.0
+    simulate_hand_compliance: true
+    hand_stiffness: 500.0
+    force_warning: 2.0
+
+skill_assessment:
+  ros__parameters:
+    target_tolerance: 0.006
+    force_threshold: 2.5
+
+demo_master:
+  ros__parameters:
+    motion_scale: 0.5
+    master_frame_yaw: 1.5708
+    speed: 0.03
+    press_depth: 0.0015
+    loop: false

@@ -1,0 +1,8 @@
+# environnement Python
+ismail/
+__pycache__/
+*.pyc
+# artefacts colcon
+surgsim_ws/build/
+surgsim_ws/install/
+surgsim_ws/log/

@@ -1,0 +1,67 @@
+<?xml version="1.0"?>
+<!-- Balises Gazebo (classic 11) du bras esclave : matériaux, gravité, plugin de commande. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Compensation de gravité idéale : la gravité est coupée sur la chaîne mobile -->
+  <xacro:macro name="no_gravity" params="link material">
+    <gazebo reference="${link}">
+      <turnGravityOff>true</turnGravityOff>
+      <material>${material}</material>
+      <selfCollide>false</selfCollide>
+    </gazebo>
+  </xacro:macro>
+
+  <gazebo reference="base_link"><material>Gazebo/Grey</material></gazebo>
+  <gazebo reference="rcm_link"><material>Gazebo/Blue</material></gazebo>
+  <xacro:no_gravity link="yaw_link"        material="Gazebo/Grey"/>
+  <xacro:no_gravity link="pitch_link"      material="Gazebo/DarkGrey"/>
+  <xacro:no_gravity link="tool_shaft_link" material="Gazebo/Grey"/>
+  <xacro:no_gravity link="tool_roll_link"  material="Gazebo/Gold"/>
+  <xacro:no_gravity link="wrist_link"      material="Gazebo/DarkGrey"/>
+  <xacro:no_gravity link="jaw_left_link"   material="Gazebo/Grey"/>
+  <xacro:no_gravity link="jaw_right_link"  material="Gazebo/Grey"/>
+
+  <!-- Contacts "durs" pour les parties de l'instrument (la souplesse est portée par le tissu) -->
+  <xacro:macro name="hard_contact" params="link">
+    <gazebo reference="${link}">
+      <mu1>0.8</mu1>
+      <mu2>0.8</mu2>
+      <kp>1e6</kp>
+      <kd>100</kd>
+      <minDepth>0.0005</minDepth>
+      <maxVel>0.1</maxVel>
+    </gazebo>
+  </xacro:macro>
+  <xacro:hard_contact link="wrist_link"/>
+
+  <!-- Nécessaire pour lire l'effort transmis par l'articulation (capteur F/T virtuel) -->
+  <gazebo reference="tool_roll">
+    <provideFeedback>true</provideFeedback>
+  </gazebo>
+
+  <!--
+    Plugin C++ du package surgsim_gazebo :
+      - asservissement PID de chaque articulation (consignes sur /slave/joint_commands)
+      - publication de /slave/joint_states
+      - publication de l'effort de contact outil/tissu sur /slave/tool_wrench
+  -->
+  <gazebo>
+    <plugin name="surgsim_arm_controller" filename="libsurgsim_arm_plugin.so">
+      <ros>
+        <namespace>/slave</namespace>
+      </ros>
+      <publish_rate>250</publish_rate>
+      <ft_joint>tool_roll</ft_joint>
+      <ft_frame>world</ft_frame>
+
+      <joint_control><joint>outer_yaw</joint>   <kp>60</kp>   <ki>0</ki> <kd>1.2</kd>   <max_effort>20</max_effort>  <initial>0.0</initial></joint_control>
+      <joint_control><joint>outer_pitch</joint> <kp>60</kp>   <ki>0</ki> <kd>1.2</kd>   <max_effort>20</max_effort>  <initial>0.0</initial></joint_control>
+      <joint_control><joint>insertion</joint>   <kp>3000</kp> <ki>0</ki> <kd>60</kd>    <max_effort>15</max_effort>  <initial>0.10</initial></joint_control>
+      <joint_control><joint>tool_roll</joint>   <kp>1.0</kp>  <ki>0</ki> <kd>0.03</kd>  <max_effort>1.0</max_effort> <initial>0.0</initial></joint_control>
+      <joint_control><joint>wrist_pitch</joint> <kp>2.0</kp>  <ki>0</ki> <kd>0.04</kd>  <max_effort>1.0</max_effort> <initial>0.0</initial></joint_control>
+      <joint_control><joint>jaw_left</joint>    <kp>0.2</kp>  <ki>0</ki> <kd>0.004</kd> <max_effort>0.5</max_effort> <initial>0.0</initial></joint_control>
+      <joint_control><joint>jaw_right</joint>   <kp>0.2</kp>  <ki>0</ki> <kd>0.004</kd> <max_effort>0.5</max_effort> <initial>0.0</initial></joint_control>
+    </plugin>
+  </gazebo>
+
+</robot>

@@ -1,0 +1,12 @@
+# Environnement Python "ismail" pour le simulateur pédagogique de chirurgie robotique
+# (créé avec --system-site-packages pour garder l'accès à rclpy / ROS 2 Humble)
+numpy>=1.21,<2          # ROS 2 Humble est compilé contre numpy 1.x
+scipy>=1.8
+matplotlib>=3.7
+pandas>=1.4
+pyyaml>=6.0
+transforms3d>=0.4
+# outils de build ROS 2 utiles si CMake choisit le python du venv
+catkin_pkg
+empy==3.3.4
+lark

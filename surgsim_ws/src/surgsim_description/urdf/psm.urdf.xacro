@@ -1,0 +1,255 @@
+<?xml version="1.0"?>
+<!--
+  Bras esclave (PSM : Patient Side Manipulator) simplifié — Simulateur pédagogique
+  =================================================================================
+  Cinématique à centre de mouvement déporté (RCM) "sphérique" :
+    J1 outer_yaw     (révolute, axe X)  ┐ deux rotations concourantes au point RCM
+    J2 outer_pitch   (révolute, axe Y)  ┘ (le trocart sur la paroi du patient)
+    J3 insertion     (prismatique, -Z)  : enfoncement de l'instrument dans le trocart
+    J4 tool_roll     (révolute, axe Z)  : rotation propre de l'instrument
+    J5 wrist_pitch   (révolute, axe Y)  : poignet
+    J6 jaw_left / jaw_right (révolutes, axe X) : mâchoires de la pince
+
+  Le capteur d'effort est obtenu sur l'articulation tool_roll (effort transmis
+  par tout ce qui est en aval : poignet + mâchoires en contact avec les tissus).
+  La gravité est désactivée sur le bras (compensation de gravité supposée parfaite).
+-->
+<robot name="surgsim_psm" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ===== Paramètres ===== -->
+  <xacro:arg name="rcm_x" default="0.0"/>
+  <xacro:arg name="rcm_y" default="0.0"/>
+  <xacro:arg name="rcm_z" default="0.95"/>
+  <xacro:arg name="use_gazebo" default="true"/>
+
+  <xacro:property name="rcm_x" value="$(arg rcm_x)"/>
+  <xacro:property name="rcm_y" value="$(arg rcm_y)"/>
+  <xacro:property name="rcm_z" value="$(arg rcm_z)"/>
+  <xacro:property name="base_x" value="-0.50"/>
+  <xacro:property name="base_y" value="-0.30"/>
+  <xacro:property name="column_h" value="1.35"/>
+  <xacro:property name="shaft_len" value="0.40"/>
+  <xacro:property name="shaft_r" value="0.004"/>
+  <xacro:property name="wrist_len" value="0.010"/>
+  <xacro:property name="jaw_len" value="0.020"/>
+  <xacro:property name="tip_r" value="0.003"/>
+  <xacro:property name="PI" value="3.14159265359"/>
+
+  <!-- ===== Macros utilitaires ===== -->
+  <xacro:macro name="inertial_box" params="m ixx iyy izz">
+    <inertial>
+      <origin xyz="0 0 0"/>
+      <mass value="${m}"/>
+      <inertia ixx="${ixx}" ixy="0" ixz="0" iyy="${iyy}" iyz="0" izz="${izz}"/>
+    </inertial>
+  </xacro:macro>
+
+  <material name="grey"><color rgba="0.55 0.57 0.60 1"/></material>
+  <material name="dark"><color rgba="0.15 0.15 0.18 1"/></material>
+  <material name="steel"><color rgba="0.80 0.80 0.85 1"/></material>
+  <material name="blue"><color rgba="0.10 0.35 0.75 1"/></material>
+  <material name="gold"><color rgba="0.85 0.65 0.15 1"/></material>
+
+  <!-- ===== Base fixe (chariot patient + structure porte-RCM) ===== -->
+  <link name="world"/>
+
+  <joint name="world_to_base" type="fixed">
+    <parent link="world"/>
+    <child link="base_link"/>
+    <origin xyz="${base_x} ${base_y} 0" rpy="0 0 0"/>
+  </joint>
+
+  <link name="base_link">
+    <visual> <!-- colonne -->
+      <origin xyz="0 0 ${column_h/2}"/>
+      <geometry><box size="0.12 0.12 ${column_h}"/></geometry>
+      <material name="grey"/>
+    </visual>
+    <visual> <!-- pied -->
+      <origin xyz="0 0 0.02"/>
+      <geometry><box size="0.40 0.40 0.04"/></geometry>
+      <material name="dark"/>
+    </visual>
+    <visual> <!-- bras horizontal -->
+      <origin xyz="${(rcm_x-base_x)/2} 0 ${column_h}"/>
+      <geometry><box size="${rcm_x-base_x} 0.06 0.06"/></geometry>
+      <material name="grey"/>
+    </visual>
+    <visual> <!-- descente vers le RCM -->
+      <origin xyz="${rcm_x-base_x} 0 ${(column_h+rcm_z)/2}"/>
+      <geometry><box size="0.05 0.05 ${column_h-rcm_z}"/></geometry>
+      <material name="grey"/>
+    </visual>
+    <visual> <!-- support latéral du trocart -->
+      <origin xyz="${rcm_x-base_x} ${(rcm_y-base_y-0.03)/2} ${rcm_z}"/>
+      <geometry><box size="0.03 ${rcm_y-base_y-0.03} 0.03"/></geometry>
+      <material name="blue"/>
+    </visual>
+    <!-- Pas de collision sur la base : elle est soudée au monde et touche le sol ;
+         un contact base/sol crée des contraintes contradictoires qui déstabilisent
+         toute la chaîne (secousses violentes observées avec ODE). -->
+    <xacro:inertial_box m="20.0" ixx="3.0" iyy="3.0" izz="0.1"/>
+  </link>
+
+  <!-- Point RCM (trocart) -->
+  <joint name="base_to_rcm" type="fixed">
+    <parent link="base_link"/>
+    <child link="rcm_link"/>
+    <origin xyz="${rcm_x-base_x} ${rcm_y-base_y} ${rcm_z}" rpy="0 0 0"/>
+  </joint>
+
+  <link name="rcm_link">
+    <visual>
+      <geometry><cylinder radius="0.014" length="0.02"/></geometry>
+      <material name="blue"/>
+    </visual>
+    <xacro:inertial_box m="0.1" ixx="1e-4" iyy="1e-4" izz="1e-4"/>
+  </link>
+
+  <!-- ===== J1 : outer_yaw (axe X au RCM) ===== -->
+  <joint name="outer_yaw" type="revolute">
+    <parent link="rcm_link"/>
+    <child link="yaw_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-0.8" upper="0.8" effort="20" velocity="2.0"/>
+    <dynamics damping="0.05" friction="0.0"/>
+  </joint>
+
+  <link name="yaw_link">
+    <xacro:inertial_box m="0.2" ixx="1e-3" iyy="1e-3" izz="1e-3"/>
+  </link>
+
+  <!-- ===== J2 : outer_pitch (axe Y au RCM) ===== -->
+  <joint name="outer_pitch" type="revolute">
+    <parent link="yaw_link"/>
+    <child link="pitch_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.8" upper="0.8" effort="20" velocity="2.0"/>
+    <dynamics damping="0.05" friction="0.0"/>
+  </joint>
+
+  <link name="pitch_link">
+    <visual> <!-- canule (fourreau de l'instrument au-dessus du trocart) -->
+      <origin xyz="0 0 0.06"/>
+      <geometry><cylinder radius="0.007" length="0.10"/></geometry>
+      <material name="dark"/>
+    </visual>
+    <xacro:inertial_box m="0.2" ixx="1e-3" iyy="1e-3" izz="1e-3"/>
+  </link>
+
+  <!-- ===== J3 : insertion (prismatique le long de -Z) ===== -->
+  <joint name="insertion" type="prismatic">
+    <parent link="pitch_link"/>
+    <child link="tool_shaft_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <axis xyz="0 0 -1"/>
+    <limit lower="0.0" upper="0.25" effort="15" velocity="0.3"/>
+    <dynamics damping="1.0" friction="0.0"/>
+  </joint>
+
+  <!-- L'origine de tool_shaft_link est le centre du poignet (bout de la tige). -->
+  <link name="tool_shaft_link">
+    <visual>
+      <origin xyz="0 0 ${shaft_len/2}"/>
+      <geometry><cylinder radius="${shaft_r}" length="${shaft_len}"/></geometry>
+      <material name="steel"/>
+    </visual>
+    <visual> <!-- boîtier moteur de l'instrument -->
+      <origin xyz="0 0 ${shaft_len + 0.03}"/>
+      <geometry><box size="0.05 0.05 0.06"/></geometry>
+      <material name="blue"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${shaft_len/2 + 0.01}"/>
+      <geometry><cylinder radius="${shaft_r}" length="${shaft_len - 0.02}"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 0.15"/>
+      <mass value="0.15"/>
+      <inertia ixx="2e-3" ixy="0" ixz="0" iyy="2e-3" iyz="0" izz="1e-4"/>
+    </inertial>
+  </link>
+
+  <!-- ===== J4 : tool_roll (axe Z de la tige) — porte le capteur d'effort ===== -->
+  <joint name="tool_roll" type="revolute">
+    <parent link="tool_shaft_link"/>
+    <child link="tool_roll_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="${-PI}" upper="${PI}" effort="1.0" velocity="4.0"/>
+    <dynamics damping="0.002" friction="0.0"/>
+  </joint>
+
+  <!-- inerties volontairement "gonflées" : inertie réfléchie des actionneurs -->
+  <link name="tool_roll_link">
+    <visual>
+      <origin xyz="0 0 0.004"/>
+      <geometry><cylinder radius="${shaft_r + 0.0008}" length="0.008"/></geometry>
+      <material name="gold"/>
+    </visual>
+    <xacro:inertial_box m="0.02" ixx="1e-4" iyy="1e-4" izz="1e-4"/>
+  </link>
+
+  <!-- ===== J5 : wrist_pitch ===== -->
+  <joint name="wrist_pitch" type="revolute">
+    <parent link="tool_roll_link"/>
+    <child link="wrist_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.4" upper="1.4" effort="1.0" velocity="4.0"/>
+    <dynamics damping="0.002" friction="0.0"/>
+  </joint>
+
+  <link name="wrist_link">
+    <visual>
+      <origin xyz="0 0 ${-wrist_len/2}"/>
+      <geometry><cylinder radius="${shaft_r}" length="${wrist_len}"/></geometry>
+      <material name="dark"/>
+    </visual>
+    <!-- Collision "palpeur" : une sphère unique au bout des mâchoires.
+         Un seul point de contact => raideur de contact = raideur du tissu (ODE
+         ajoute un ressort par point de contact : des boîtes en créeraient 4 à 8).
+         Exercice : remplacer par des collisions de mâchoires pour la préhension. -->
+    <collision name="tip_probe">
+      <origin xyz="0 0 ${-(wrist_len + jaw_len) + tip_r}"/>
+      <geometry><sphere radius="${tip_r}"/></geometry>
+    </collision>
+    <xacro:inertial_box m="0.02" ixx="1e-4" iyy="1e-4" izz="1e-4"/>
+  </link>
+
+  <!-- ===== J6 : mâchoires ===== -->
+  <xacro:macro name="jaw" params="side sign">
+    <joint name="jaw_${side}" type="revolute">
+      <parent link="wrist_link"/>
+      <child link="jaw_${side}_link"/>
+      <origin xyz="0 0 ${-wrist_len}" rpy="0 0 0"/>
+      <axis xyz="1 0 0"/>
+      <xacro:if value="${sign > 0}">
+        <limit lower="0.0" upper="0.7" effort="0.5" velocity="4.0"/>
+      </xacro:if>
+      <xacro:unless value="${sign > 0}">
+        <limit lower="-0.7" upper="0.0" effort="0.5" velocity="4.0"/>
+      </xacro:unless>
+      <dynamics damping="0.001" friction="0.0"/>
+    </joint>
+    <link name="jaw_${side}_link">
+      <visual>
+        <origin xyz="0 ${sign*0.0015} ${-jaw_len/2}"/>
+        <geometry><box size="0.004 0.003 ${jaw_len}"/></geometry>
+        <material name="steel"/>
+      </visual>
+      <xacro:inertial_box m="0.01" ixx="2e-5" iyy="2e-5" izz="2e-5"/>
+    </link>
+  </xacro:macro>
+
+  <xacro:jaw side="left" sign="1"/>
+  <xacro:jaw side="right" sign="-1"/>
+
+  <!-- ===== Spécifique Gazebo ===== -->
+  <xacro:if value="$(arg use_gazebo)">
+    <xacro:include filename="$(find surgsim_description)/urdf/psm.gazebo.xacro"/>
+  </xacro:if>
+
+</robot>
